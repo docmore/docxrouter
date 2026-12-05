@@ -1,0 +1,33 @@
+# Render Blueprint —— DocxRouter
+# 用法：Render Dashboard → New → Blueprint → 选择 docmore/docxrouter-land 仓库
+# 文档：https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: docxrouter
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: pnpm install --frozen-lockfile && pnpm run build
+    startCommand: pnpm run start
+    healthCheckPath: /api/health
+    envVars:
+      # Next.js 16 要求 Node >= 20.9；固定到本地验证过的版本
+      - key: NODE_VERSION
+        value: 24.1.0
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # auto：配了上游就用真实模型，没配就退回演示模式
+      - key: DOCXROUTER_MODE
+        value: auto
+      # 站点绝对地址，用于 sitemap / metadata；首次创建时手动填
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+
+      # ---- 模型上游（可选，不填则解析接口为演示模式）----
+      # 在 Render Dashboard → 该服务 → Environment 中逐项添加：
+      # DOCXROUTER_PADDLEOCR_VL_BASE_URL / _API_KEY / _MODEL
+      # DOCXROUTER_MINICPM_OCR_BASE_URL  / _API_KEY / _MODEL
+      # DOCXROUTER_GLM_OCR_BASE_URL      / _API_KEY / _MODEL
+      # DOCXROUTER_DEEPSEEK_OCR_BASE_URL / _API_KEY / _MODEL
