@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { DocSpecRenderer } from "@/components/doc/doc-spec-renderer";
 import type { ExampleDoc } from "@/lib/examples";
-import type { BBox, ParseElement } from "@/lib/parse/types";
+import { ELEMENT_LABELS, type BBox, type ParseElement } from "@/lib/parse/types";
 import { cn } from "@/lib/utils";
 
 export type StageSource =
@@ -15,6 +15,9 @@ interface DocumentStageProps {
   source: StageSource;
   elements: ParseElement[];
   activeId?: string | null;
+  hoveredId?: string | null;
+  onElementHover?: (id: string | null) => void;
+  onElementActivate?: (id: string) => void;
   onActiveChange?: (id: string | null) => void;
   /** 是否叠加元素框 */
   overlay?: boolean;
@@ -31,6 +34,9 @@ export function DocumentStage({
   source,
   elements,
   activeId = null,
+  hoveredId = null,
+  onElementHover,
+  onElementActivate,
   onActiveChange,
   overlay = true,
   onBoxesChange,
@@ -97,8 +103,13 @@ export function DocumentStage({
           {boxes.map(({ element, bbox }) => (
             <div
               key={element.id}
+              data-block-id={element.id}
               data-el-type={element.type}
               data-active={activeId === element.id ? "true" : "false"}
+              data-hovered={hoveredId === element.id ? "true" : "false"}
+              role="button"
+              tabIndex={0}
+              aria-label={`${element.order}: ${ELEMENT_LABELS[element.type]}`}
               className="el-box pointer-events-auto cursor-pointer"
               style={{
                 left: `${bbox[0] * 100}%`,
@@ -106,8 +117,21 @@ export function DocumentStage({
                 width: `${bbox[2] * 100}%`,
                 height: `${bbox[3] * 100}%`,
               }}
-              onMouseEnter={() => onActiveChange?.(element.id)}
-              onMouseLeave={() => onActiveChange?.(null)}
+              onMouseEnter={() => {
+                onElementHover?.(element.id);
+                onActiveChange?.(element.id);
+              }}
+              onMouseLeave={() => {
+                onElementHover?.(null);
+                onActiveChange?.(null);
+              }}
+              onClick={() => onElementActivate?.(element.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onElementActivate?.(element.id);
+                }
+              }}
             >
               <span className="absolute -top-[15px] left-[-1.5px] bg-[var(--el-color)] px-1 font-mono text-[9px] leading-[14px] text-white">
                 {element.order}

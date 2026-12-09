@@ -1,6 +1,6 @@
 # DocxRouter
 
-文档图像智能解析模型聚合平台。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR、DeepSeek-OCR 收敛到同一个 `parse` 接口：同一份请求体、同一套返回结构。
+文档图像智能解析模型聚合平台。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 `parse` 接口：同一份请求体、同一套返回结构。
 
 ## 页面
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | `/` | 落地页：统一接口、模型矩阵、高难度元素、场景覆盖、路由架构 |
 | `/models` | 模型广场：按场景与能力筛选、模型详情、2–3 个模型并排对比 |
-| `/parse` | 文档解析：上传图片或使用示例文档，单模型 / 对比模式，查看正文、元素标注、表格、公式、JSON |
+| `/parse` | 文档解析工作台：文档列表、预览与逐区块结果三栏联动，支持上传、模型切换、模型参数配置，查看元素标注、表格、公式与 JSON（`/parse?classic=1` 保留经典视图） |
 | `/examples` | 示例库：8 类场景的合成示例文档与参考解析结果 |
 | `/about` | 关于：设计原则、接口说明、模型上游配置与部署 |
 
@@ -27,6 +27,25 @@ pnpm typecheck
 pnpm lint
 ```
 
+## 容器构建与部署
+
+镜像由多阶段 `Dockerfile` 构建，产出 Next.js standalone 自包含服务（运行阶段不需要 `node_modules`）。
+
+```bash
+# 部署到子路径（如 https://beeocr.com/docxrouter/）：必须注入 basePath
+docker build --build-arg NEXT_PUBLIC_BASE_PATH=/docxrouter -t docxrouter-land:latest .
+
+# 部署在根路径：省略该参数（basePath 默认为空，本地行为不变）
+docker build -t docxrouter-land:latest .
+```
+
+> ⚠️ 构建注意事项
+>
+> 1. **`NEXT_PUBLIC_BASE_PATH` 只在构建时生效**：`NEXT_PUBLIC_*` 变量会被内联进产物，运行时再设环境变量无效。忘记传这个参数会导致 `/docxrouter` 返回 404、静态资源退回根路径 `/_next/...`，页面 CSS/JS 全部失效。部署到 `beeocr.com/docxrouter` 时务必带上。
+> 2. **前端 API 请求走 `src/lib/paths.ts` 的 `PARSE_API`**（已带 basePath 前缀），不要硬编码 `fetch("/api/parse")`。`next/link` 会自动加前缀；但 `<Image>` 在 `unoptimized` 模式下**不会**自动加 basePath，站内图片（如 `brand.tsx` 的 logo）必须用 `${BASE_PATH}/...` 拼接，否则子路径部署时图片 404。原生 `fetch` 和 `<img src>` 同理需手动加前缀。
+> 3. **反向代理要保留前缀**：挂在子路径下时，nginx 的 `proxy_pass` 必须**不带结尾 `/`**（如 `proxy_pass http://127.0.0.1:3001;`），把完整 `/docxrouter/...` 路径交给 Next.js 按 basePath 解析；若剥掉前缀会 404。
+> 4. **上游模型地址在运行期注入**：通过 `DOCXROUTER_*` 环境变量配置（模板见 `.env.example`，说明见 `/about#deploy`），与 basePath 无关。
+
 ## 解析模式
 
 未配置任何模型上游时，`POST /api/parse` 使用演示引擎：
@@ -38,7 +57,9 @@ pnpm lint
 
 ## API
 
-- `POST /api/parse` — `multipart/form-data`（`model`、`file`、`options`）或 `application/json`（`model`、`example`、`options`）
+- `POST /api/parse` — `multipart/form-data`（`model`、`file`、`params`）或 `application/json`（`model`、`example`、`params`）
+  - `params`：`elements`、`formulas`、`tables`、`tableFormat`（`html` / `markdown`）、`prompt`、`temperature`（0–1）、`maxOutputTokens`（256–8192），非法值会回退或被裁剪
+  - 旧请求中的 `options` 仍然兼容；同时提供时以 `params` 为准
 - `GET /api/models` — 模型列表：规模、语言覆盖、8 项识别能力等级与依据、场景特性、是否已接入上游
 - `GET /api/examples`、`GET /api/examples/[slug]` — 示例文档与参考结果
 - `GET /api/health` — 运行模式与已接入的模型

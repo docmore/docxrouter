@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { EXAMPLES, type ExampleDoc } from "@/lib/examples";
 import { MODEL_MAP, type ModelId } from "@/lib/models";
+import { PARSE_API } from "@/lib/paths";
 import { DEFAULT_PARSE_OPTIONS } from "@/lib/parse/types";
 import { cn } from "@/lib/utils";
 
@@ -47,9 +48,9 @@ async function requestParse(
     form.append("model", model);
     form.append("file", source.file);
     form.append("options", JSON.stringify(options));
-    response = await fetch("/api/parse", { method: "POST", body: form });
+    response = await fetch(PARSE_API, { method: "POST", body: form });
   } else if (source.kind === "example") {
-    response = await fetch("/api/parse", {
+    response = await fetch(PARSE_API, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ model, example: source.example.slug, options }),

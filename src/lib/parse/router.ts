@@ -7,7 +7,7 @@ import { getParseMode, getUpstreamConfig } from "@/lib/parse/config";
 import { demoParse } from "@/lib/parse/demo";
 import { buildExampleResult } from "@/lib/parse/example-result";
 import { normalizeForUpstream, readImageInfo } from "@/lib/parse/image";
-import { computeStats, type ParseOptions, type UnifiedParseResult } from "@/lib/parse/types";
+import { computeStats, type ParseParams, type UnifiedParseResult } from "@/lib/parse/types";
 import { parseWithUpstream, UpstreamError } from "@/lib/parse/upstream";
 
 const UPSTREAM_TIMEOUT_MS = 55_000;
@@ -29,13 +29,13 @@ export type ParseSource =
 
 export interface ParseRequest {
   model: ModelId;
-  options: ParseOptions;
+  params: ParseParams;
   source: ParseSource;
 }
 
 export async function parseDocument(request: ParseRequest): Promise<UnifiedParseResult> {
   const startedAt = Date.now();
-  const { model, options, source } = request;
+  const { model, params, source } = request;
   const modelName = MODEL_MAP[model].name;
 
   const base = {
@@ -48,7 +48,8 @@ export async function parseDocument(request: ParseRequest): Promise<UnifiedParse
   if (source.kind === "example") {
     return {
       ...base,
-      ...buildExampleResult(source.example, model, options),
+      ...buildExampleResult(source.example, model, params),
+      params,
       durationMs: Date.now() - startedAt,
     };
   }
@@ -71,6 +72,7 @@ export async function parseDocument(request: ParseRequest): Promise<UnifiedParse
       markdown: demo.markdown,
       elements: demo.elements,
       stats: computeStats(demo.elements, demo.markdown),
+      params,
       warnings: demo.warnings,
     };
   }
@@ -86,7 +88,7 @@ export async function parseDocument(request: ParseRequest): Promise<UnifiedParse
     const output = await parseWithUpstream(upstream, {
       imageBase64: normalized.base64,
       mimeType: normalized.mimeType,
-      options,
+      params,
       signal: controller.signal,
     });
 
@@ -108,6 +110,7 @@ export async function parseDocument(request: ParseRequest): Promise<UnifiedParse
       elements: output.elements,
       stats: computeStats(output.elements, output.markdown),
       usage: output.usage,
+      params,
       warnings: [],
     };
   } catch (error) {

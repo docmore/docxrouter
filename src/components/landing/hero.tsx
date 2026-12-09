@@ -103,7 +103,7 @@ export function Hero() {
             按需切换。
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-2 sm:text-lg">
-            把 PaddleOCR-VL、MiniCPM-OCR、GLM-OCR、DeepSeek-OCR 收敛到同一个 parse
+            把 PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse
             接口：同一份请求体、同一套返回结构。切换模型只改一个字段，对比结果只需一次调用。
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">

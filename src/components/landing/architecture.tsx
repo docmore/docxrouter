@@ -4,7 +4,7 @@ import { MODELS } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 const REQUEST_FIELDS = [
-  { name: "model", desc: "模型 ID，四个模型共用同一套参数" },
+  { name: "model", desc: "模型 ID，三个模型共用同一套参数" },
   { name: "file", desc: "PNG / JPEG / WebP / GIF，单张不超过 4 MB" },
   { name: "options", desc: "elements · formulas · tables 三个开关" },
   { name: "example", desc: "或直接传示例文档 slug，使用参考结构" },

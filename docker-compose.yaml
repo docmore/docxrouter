@@ -1,0 +1,35 @@
+services:
+  docxrouter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: docxrouter-land:latest
+    container_name: docxrouter-land
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+      DOCXROUTER_MODE: ${DOCXROUTER_MODE:-auto}
+
+      # 真实 OCR 上游：http://39.105.169.23:8000/v1/models（POST /v1/parse）
+      DOCXROUTER_PADDLEOCR_VL_BASE_URL: http://39.105.169.23:8000/v1
+      DOCXROUTER_PADDLEOCR_VL_API_KEY: EMPTY
+      DOCXROUTER_PADDLEOCR_VL_MODEL: paddleocr-vl-1.6
+
+      DOCXROUTER_MINICPM_OCR_BASE_URL: http://39.105.169.23:8000/v1
+      DOCXROUTER_MINICPM_OCR_API_KEY: EMPTY
+      DOCXROUTER_MINICPM_OCR_MODEL: minicpm-ocr
+
+      DOCXROUTER_GLM_OCR_BASE_URL: http://39.105.169.23:8000/v1
+      DOCXROUTER_GLM_OCR_API_KEY: EMPTY
+      DOCXROUTER_GLM_OCR_MODEL: glmocr
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

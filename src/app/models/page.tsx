@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "模型广场",
-  description: "PaddleOCR-VL、MiniCPM-OCR、GLM-OCR、DeepSeek-OCR 的能力覆盖、适合场景与并排对比。",
+  description: "PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 的能力覆盖、适合场景与并排对比。",
 };
 
 export default function ModelsPage() {
@@ -40,7 +40,7 @@ export default function ModelsPage() {
           <SectionHead
             index="§ 矩阵"
             eyebrow="能力覆盖"
-            title="四个模型的能力对照"
+            title="三个模型的能力对照"
             description="同一套能力维度，方便横向比较。标注为定性归纳，落到具体文档上仍以实测为准。"
           />
           <CapabilityMatrix className="mt-8" />

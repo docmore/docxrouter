@@ -21,7 +21,7 @@ export default function HomePage() {
           <SectionHead
             index="§ 01"
             eyebrow="统一接口"
-            title="四个模型，一份请求体"
+            title="三个模型，一份请求体"
             description="不必为每个模型维护一套 SDK、一套提示词、一套返回结构。接入一次，剩下的只是换一个 model 字段。"
           />
           <UnifiedApi className="mt-10" />
@@ -34,10 +34,10 @@ export default function HomePage() {
             index="§ 02"
             eyebrow="模型矩阵"
             title="按需选择，不必重新接入"
-            description="四个模型各有侧重：有的在公式与三线表上更稳，有的擅长手写与印章，有的适合密集多页版面。"
+            description="三个模型各有侧重：有的在公式与三线表上更稳，有的擅长手写与印章，有的适合密集多页版面。"
           />
 
-          <div className="mt-10 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-3">
             {MODELS.map((model) => (
               <Link
                 key={model.id}

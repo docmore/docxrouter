@@ -378,10 +378,48 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--el-color, var(--ink)) 18%, transparent);
     z-index: 2;
   }
+  .el-box[data-hovered="true"]:not([data-active="true"]) {
+    background: color-mix(in srgb, var(--el-color, var(--ink)) 14%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--el-color, var(--ink)) 16%, transparent);
+    z-index: 1;
+  }
+  .el-box:focus-visible {
+    outline: 2px solid var(--seal);
+    outline-offset: 1px;
+    z-index: 3;
+  }
   .el-chip {
     color: var(--el-color, var(--ink));
     border-color: color-mix(in srgb, var(--el-color, var(--ink)) 40%, transparent);
     background: color-mix(in srgb, var(--el-color, var(--ink)) 8%, transparent);
+  }
+
+  /* 工作台滚动条：细、低对比，避免抢占预览/结果的视觉焦点 */
+  .parse-scroll,
+  .ui-scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+    overscroll-behavior: contain;
+  }
+  .parse-scroll::-webkit-scrollbar,
+  .ui-scrollbar-thin::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  .parse-scroll::-webkit-scrollbar-track,
+  .ui-scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .parse-scroll::-webkit-scrollbar-thumb,
+  .ui-scrollbar-thin::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+    background-color: rgba(100, 116, 139, 0.35);
+  }
+  .parse-scroll::-webkit-scrollbar-thumb:hover,
+  .ui-scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.55);
   }
 
   /* 合成文档纸张：容器查询单位让整页随容器宽度等比缩放 */

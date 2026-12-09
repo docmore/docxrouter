@@ -102,7 +102,7 @@ export default async function ExampleDetailPage({ params }: PageProps<"/examples
             以下为依据各模型公开资料给出的定性建议，用于缩小试用范围；同一份文档在不同模型上的实际差异，请在解析台实测。
           </p>
 
-          <div className="mt-6 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-3">
             {MODELS.map((model) => {
               const recommended = recommendedIds.includes(model.id);
               const reason = example.recommended.find((item) => item.model === model.id)?.reason;

@@ -296,7 +296,7 @@ export default function AboutPage() {
           <SectionHead
             index="§ 扩展"
             eyebrow="Extend"
-            title="接入第 5 个模型，只改一处"
+            title="接入第 4 个模型，只改一处"
             description="模型注册表是唯一数据源。新增模型不需要改页面、不需要改接口，也不需要改提示词。"
           />
 

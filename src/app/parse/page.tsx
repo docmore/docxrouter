@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ParseWorkbench } from "@/components/parse/parse-workbench";
+import { ParsePrototype } from "@/components/parse/prototype/parse-prototype";
 import { SectionHead } from "@/components/section-head";
 import { getExample, isExampleSlug } from "@/lib/examples";
 import { isModelId } from "@/lib/models";
@@ -10,17 +11,22 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "文档解析",
-  description: "上传文档图像，按需选择 PaddleOCR-VL、MiniCPM-OCR、GLM-OCR、DeepSeek-OCR，查看结构化正文、元素坐标、表格与公式。",
+  description: "上传文档图像，按需选择 PaddleOCR-VL、MiniCPM-OCR、GLM-OCR，查看结构化正文、元素坐标、表格与公式。",
 };
 
 export default async function ParsePage({ searchParams }: PageProps<"/parse">) {
   const params = await searchParams;
   const modelParam = typeof params.model === "string" ? params.model : undefined;
   const exampleParam = typeof params.example === "string" ? params.example : undefined;
+  const classic = params.classic === "1";
 
   const initialModel = isModelId(modelParam) ? modelParam : "paddleocr-vl";
   const initialExample = isExampleSlug(exampleParam) ? getExample(exampleParam) : undefined;
   const liveIds = getParseMode() === "demo" ? [] : getLiveModelIds();
+
+  if (!classic) {
+    return <ParsePrototype initialModel={initialModel} initialExample={initialExample} liveIds={liveIds} />;
+  }
 
   return (
     <>

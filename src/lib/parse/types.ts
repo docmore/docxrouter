@@ -52,6 +52,8 @@ export interface ParseElement {
   html?: string;
   /** 图表的数据 */
   data?: { columns: string[]; rows: string[][] };
+  /** 上游抠图地址（figure / chart / stamp，来自 unified parse 的 assets[]） */
+  imageUrl?: string;
   confidence?: number;
 }
 
@@ -68,6 +70,25 @@ export const DEFAULT_PARSE_OPTIONS: ParseOptions = {
   elements: true,
   formulas: true,
   tables: true,
+};
+
+export interface ParseParams extends ParseOptions {
+  /** 表格输出格式；上游可通过 table_format 识别 */
+  tableFormat: "html" | "markdown";
+  /** 追加到默认解析指令后的自定义要求 */
+  prompt: string;
+  /** 采样温度，0–1 */
+  temperature: number;
+  /** 最大输出 token 数，256–8192 */
+  maxOutputTokens: number;
+}
+
+export const DEFAULT_PARSE_PARAMS: ParseParams = {
+  ...DEFAULT_PARSE_OPTIONS,
+  tableFormat: "html",
+  prompt: "",
+  temperature: 0,
+  maxOutputTokens: 4096,
 };
 
 export interface ParseDocumentInfo {
@@ -112,6 +133,8 @@ export interface UnifiedParseResult {
   elements: ParseElement[];
   stats: ParseStats;
   usage?: ParseUsage;
+  /** 本次解析实际使用的参数；旧客户端可忽略 */
+  params?: ParseParams;
   warnings: string[];
 }
 
@@ -136,5 +159,32 @@ export function normalizeParseOptions(value: unknown): ParseOptions {
     elements: raw.elements === undefined ? DEFAULT_PARSE_OPTIONS.elements : Boolean(raw.elements),
     formulas: raw.formulas === undefined ? DEFAULT_PARSE_OPTIONS.formulas : Boolean(raw.formulas),
     tables: raw.tables === undefined ? DEFAULT_PARSE_OPTIONS.tables : Boolean(raw.tables),
+  };
+}
+
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+/** 把客户端提交的未知参数收敛为可信的 ParseParams，缺失或非法值回退默认值 */
+export function normalizeParseParams(value: unknown): ParseParams {
+  const options = normalizeParseOptions(value);
+  if (!value || typeof value !== "object") return { ...DEFAULT_PARSE_PARAMS, ...options };
+
+  const raw = value as Partial<Record<keyof ParseParams, unknown>>;
+  const prompt = typeof raw.prompt === "string" ? raw.prompt.trim().slice(0, 2000) : DEFAULT_PARSE_PARAMS.prompt;
+  const tableFormat = raw.tableFormat === "markdown" ? "markdown" : raw.tableFormat === "html" ? "html" : DEFAULT_PARSE_PARAMS.tableFormat;
+  const temperature = clampNumber(raw.temperature, 0, 1, DEFAULT_PARSE_PARAMS.temperature);
+  const maxOutputTokens = Math.round(
+    clampNumber(raw.maxOutputTokens, 256, 8192, DEFAULT_PARSE_PARAMS.maxOutputTokens),
+  );
+
+  return {
+    ...options,
+    tableFormat,
+    prompt,
+    temperature,
+    maxOutputTokens,
   };
 }

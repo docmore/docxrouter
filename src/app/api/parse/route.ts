@@ -4,7 +4,7 @@ import { getExample, isExampleSlug } from "@/lib/examples";
 import { isModelId } from "@/lib/models";
 import { isAcceptedImageType, MAX_UPLOAD_BYTES } from "@/lib/parse/image";
 import { ParseError, parseDocument } from "@/lib/parse/router";
-import { normalizeParseOptions } from "@/lib/parse/types";
+import { normalizeParseParams } from "@/lib/parse/types";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -13,7 +13,7 @@ function errorResponse(status: number, code: string, message: string) {
   return NextResponse.json({ error: { code, message } }, { status });
 }
 
-function readOptions(value: FormDataEntryValue | null): unknown {
+function readJson(value: FormDataEntryValue | null): unknown {
   if (typeof value !== "string" || !value) return undefined;
   try {
     return JSON.parse(value);
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
 
       const result = await parseDocument({
         model,
-        options: normalizeParseOptions(readOptions(form.get("options"))),
+        params: normalizeParseParams(readJson(form.get("params")) ?? readJson(form.get("options"))),
         source: {
           kind: "upload",
           buffer: Buffer.from(await file.arrayBuffer()),
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     }
 
     if (contentType.includes("application/json")) {
-      const body = (await request.json()) as { model?: unknown; example?: unknown; options?: unknown };
+      const body = (await request.json()) as { model?: unknown; example?: unknown; options?: unknown; params?: unknown };
       if (!isModelId(body.model)) {
         return errorResponse(400, "invalid_model", "model 必须是已注册的模型 ID");
       }
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
       const result = await parseDocument({
         model: body.model,
-        options: normalizeParseOptions(body.options),
+        params: normalizeParseParams(body.params ?? body.options),
         source: { kind: "example", example: getExample(body.example)! },
       });
       return NextResponse.json(result);

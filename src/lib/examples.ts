@@ -38,7 +38,6 @@ export const EXAMPLES: ExampleDoc[] = [
       "paddleocr-vl": "公式建议核对 LaTeX 中的转义与上下标层级。",
       "minicpm-ocr": "对纯扫描页面与其他模型差异不大，拍照件更稳。",
       "glm-ocr": "多栏与段落衔接处需关注阅读顺序。",
-      "deepseek-ocr": "密集版面下视觉 Token 压缩率高，长文档吞吐有优势。",
     },
     theme: "paper",
     spec: [
@@ -100,13 +99,11 @@ export const EXAMPLES: ExampleDoc[] = [
     challenges: ["密集表格", "柱状图", "千分位与单位", "脚注"],
     recommended: [
       { model: "paddleocr-vl", reason: "图表与表格识别均衡，适合财报这类数字密集页面" },
-      { model: "deepseek-ocr", reason: "多页密集版面下吞吐有优势" },
     ],
     modelNotes: {
       "paddleocr-vl": "图表数据可直接读成结构化表格，便于复核。",
       "minicpm-ocr": "表格结构稳定；脚注小字建议单独核对。",
       "glm-ocr": "表格与印章、票据类页面表现稳定。",
-      "deepseek-ocr": "长文档多页场景下更适合批量处理。",
     },
     theme: "report",
     spec: [
@@ -161,14 +158,12 @@ export const EXAMPLES: ExampleDoc[] = [
     difficulty: 3,
     challenges: ["三栏排版", "跨栏标题", "图注", "阅读顺序"],
     recommended: [
-      { model: "deepseek-ocr", reason: "按语义顺序阅读版面，跨栏与分栏的衔接更自然" },
       { model: "minicpm-ocr", reason: "对折痕、倾斜的报纸拍摄件更稳" },
     ],
     modelNotes: {
       "paddleocr-vl": "元素级坐标完整，便于按栏重建阅读顺序。",
       "minicpm-ocr": "复杂采集场景下稳定性好。",
       "glm-ocr": "密排小字识别稳定，栏间顺序需复核。",
-      "deepseek-ocr": "因果视觉流对跨栏标题的处理更接近人眼阅读顺序。",
     },
     theme: "news",
     spec: [
@@ -228,7 +223,6 @@ export const EXAMPLES: ExampleDoc[] = [
       "paddleocr-vl": "插图与正文对应关系清晰。",
       "minicpm-ocr": "可借助 Jev 对公式与表格结果做可信判别。",
       "glm-ocr": "公式识别稳定，插图说明需注意编号。",
-      "deepseek-ocr": "适合整章批量解析。",
     },
     theme: "paper",
     spec: [
@@ -275,7 +269,6 @@ export const EXAMPLES: ExampleDoc[] = [
       "paddleocr-vl": "离子符号与上下标识别稳定。",
       "minicpm-ocr": "Jev 可给出公式与表格结果的校准概率。",
       "glm-ocr": "反应条件（△、催化剂）建议逐题复核。",
-      "deepseek-ocr": "整卷批量解析时吞吐更好。",
     },
     theme: "exam",
     spec: [
@@ -337,13 +330,11 @@ export const EXAMPLES: ExampleDoc[] = [
     challenges: ["图文混排", "引文块", "折线图", "装饰排版"],
     recommended: [
       { model: "paddleocr-vl", reason: "图表识别强，能把折线图读成可复核的数据表" },
-      { model: "deepseek-ocr", reason: "语义阅读顺序对装饰性版式更友好" },
     ],
     modelNotes: {
       "paddleocr-vl": "折线图可输出为数据表，便于与原文比对。",
       "minicpm-ocr": "翻拍杂志的曲面与反光场景更稳。",
       "glm-ocr": "引文与正文的层级区分需复核。",
-      "deepseek-ocr": "跨页阅读顺序更连贯。",
     },
     theme: "magazine",
     spec: [
@@ -404,7 +395,6 @@ export const EXAMPLES: ExampleDoc[] = [
       "paddleocr-vl": "手写体可用，建议对反应式做人工复核。",
       "minicpm-ocr": "翻拍笔记的倾斜与弯曲场景更稳。",
       "glm-ocr": "手写体与红章是官方强调的强项。",
-      "deepseek-ocr": "手写连笔处建议降低压缩比以保留细节。",
     },
     theme: "notebook",
     spec: [
@@ -460,7 +450,6 @@ export const EXAMPLES: ExampleDoc[] = [
       "paddleocr-vl": "古籍、生僻字与印章识别在 1.6 版本显著增强。",
       "minicpm-ocr": "泛黄纸张建议先做去背景处理。",
       "glm-ocr": "竖排与印章场景稳定，异体字建议人工校勘。",
-      "deepseek-ocr": "竖排阅读顺序需重点复核。",
     },
     theme: "aged",
     spec: [

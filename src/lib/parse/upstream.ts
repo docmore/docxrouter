@@ -1,13 +1,13 @@
 /**
- * 模型上游适配器：OpenAI 兼容的 /chat/completions 视觉接口。
- * 四个模型共用同一套提示词与返回结构，差异只在 BASE_URL / API_KEY / MODEL。
+ * 模型上游适配器：调用统一 /v1/parse（unified-parse）接口。
+ * 三个模型共用同一套请求与返回结构，差异只在 BASE_URL / API_KEY / MODEL。
  */
 import type { UpstreamConfig } from "@/lib/parse/config";
 import {
-  isElementType,
   type BBox,
+  type ElementType,
   type ParseElement,
-  type ParseOptions,
+  type ParseParams,
   type ParseUsage,
 } from "@/lib/parse/types";
 
@@ -21,47 +21,35 @@ export class UpstreamError extends Error {
   }
 }
 
-const SYSTEM_PROMPT = `你是一个文档图像解析引擎。请解析用户提供的文档图像，并且只输出一个 JSON 对象，不要输出解释文字，也不要使用代码块标记。
-
-JSON 结构：
-{
-  "markdown": "整页内容的 Markdown，保留阅读顺序；表格使用 GFM 表格；数学公式使用 $$ 包裹的 LaTeX；化学方程式使用行内代码",
-  "elements": [
-    {
-      "type": "title | text | list | table | formula | chemical | chart | figure | caption | header | footer | stamp | handwriting | vertical-text",
-      "bbox": [x, y, w, h],
-      "text": "该元素的文本内容",
-      "latex": "公式的 LaTeX（仅 formula）",
-      "data": { "columns": ["列名"], "rows": [["单元格"]] }
-    }
-  ]
-}
-
-要求：
-- bbox 是归一化坐标 [x, y, w, h]，取值 0 到 1，表示元素在图像中的位置与大小。
-- elements 按阅读顺序排列，多栏版面先栏后行。
-- data 用于 table 与 chart：表格给出表头与各行单元格，图表给出读出的数据。
-- 无法辨认的内容不要编造。`;
-
 export interface UpstreamParseOutput {
   markdown: string;
   elements: ParseElement[];
   usage?: ParseUsage;
 }
 
-function buildUserPrompt(options: ParseOptions): string {
-  const notes = ["请解析这张文档图像。"];
-  if (!options.elements) notes.push("不需要返回元素坐标，elements 返回空数组。");
-  if (!options.formulas) notes.push("公式与化学方程式保留为纯文本，不要转成 LaTeX。");
-  if (!options.tables) notes.push("表格保留为纯文本，不要转成结构化表格。");
-  return notes.join("");
-}
+/** 统一 parse 的 block type → 站内元素类型 */
+const BLOCK_TYPES: Record<string, ElementType> = {
+  title: "title",
+  paragraph: "text",
+  list: "list",
+  table: "table",
+  image: "figure",
+  chart: "chart",
+  seal: "stamp",
+  formula: "formula",
+  caption: "caption",
+  page_header: "header",
+  page_footer: "footer",
+  footnote: "text",
+};
 
-function toBBox(value: unknown): BBox | undefined {
-  if (!Array.isArray(value) || value.length !== 4) return undefined;
-  const numbers = value.map((item) => Number(item));
-  if (numbers.some((n) => !Number.isFinite(n))) return undefined;
-  return numbers.map((n) => Math.min(1, Math.max(0, n))) as BBox;
+function buildUserPrompt(params: ParseParams): string {
+  const notes = ["请解析这张文档图像。"];
+  if (!params.elements) notes.push("不需要返回元素坐标。");
+  if (!params.formulas) notes.push("公式与化学方程式保留为纯文本，不要转成 LaTeX。");
+  if (!params.tables) notes.push("表格保留为纯文本，不要转成结构化表格。");
+  if (params.prompt) notes.push(`附加要求：${params.prompt}`);
+  return notes.join("");
 }
 
 function toData(value: unknown): ParseElement["data"] | undefined {
@@ -102,24 +90,99 @@ function tableHtmlToData(html: string): ParseElement["data"] | undefined {
   return { columns: pad(head), rows: body.map(pad) };
 }
 
-function normalizeElements(value: unknown): ParseElement[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((raw, index) => {
+function blockText(content: Record<string, unknown>): string {
+  for (const key of ["text", "markdown", "latex", "code", "caption"]) {
+    if (typeof content[key] === "string" && content[key]) return content[key] as string;
+  }
+  if (typeof content.html === "string" && content.html) return stripTags(content.html);
+  return "";
+}
+
+/** block.bbox 是页面原生坐标 [x0,y0,x1,y1]，换算成站内归一化 [x,y,w,h] */
+function toPageBBox(value: unknown, size: unknown): BBox | undefined {
+  const width = (size as { width?: unknown } | null)?.width;
+  const height = (size as { height?: unknown } | null)?.height;
+  if (typeof width !== "number" || typeof height !== "number" || width <= 0 || height <= 0) return undefined;
+
+  let bounds: number[] | undefined;
+  if (Array.isArray(value) && value.length === 4) {
+    const nums = value.map(Number);
+    if (!nums.some((n) => !Number.isFinite(n))) bounds = [nums[0], nums[1], nums[2], nums[3]];
+  }
+  if (!bounds && Array.isArray(value)) {
+    const points = value.filter((point): point is number[] => Array.isArray(point) && point.length >= 2);
+    if (points.length >= 2) {
+      const xs = points.map((point) => Number(point[0]));
+      const ys = points.map((point) => Number(point[1]));
+      if (!xs.concat(ys).some((n) => !Number.isFinite(n))) {
+        bounds = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      }
+    }
+  }
+  if (!bounds) return undefined;
+
+  const [x0, y0, x1, y1] = bounds;
+  return [x0 / width, y0 / height, (x1 - x0) / width, (y1 - y0) / height]
+    .map((n) => Math.min(1, Math.max(0, n))) as BBox;
+}
+
+function normalizeBlocks(blocks: unknown, size: unknown, params: ParseParams): ParseElement[] {
+  if (!Array.isArray(blocks) || !params.elements) return [];
+  return blocks.flatMap((raw, index) => {
     if (!raw || typeof raw !== "object") return [];
     const item = raw as Record<string, unknown>;
+    const content = item.content && typeof item.content === "object" ? (item.content as Record<string, unknown>) : {};
+    const type = BLOCK_TYPES[String(item.type)] ?? "text";
     const element: ParseElement = {
-      id: `el-${index + 1}`,
-      type: isElementType(item.type) ? item.type : "text",
-      order: index + 1,
+      id: typeof item.id === "string" && item.id ? item.id : `el-${index + 1}`,
+      type,
+      order: typeof item.reading_order === "number" ? item.reading_order + 1 : index + 1,
     };
-    const bbox = toBBox(item.bbox);
+    const bbox = toPageBBox(item.bbox, size) ?? toPageBBox(item.polygon, size);
     if (bbox) element.bbox = bbox;
-    if (typeof item.text === "string" && item.text) element.text = item.text;
-    if (typeof item.latex === "string" && item.latex) element.latex = item.latex;
-    const data = toData(item.data) ?? (typeof item.html === "string" ? tableHtmlToData(item.html) : undefined);
-    if (data) element.data = data;
-    if (typeof item.confidence === "number") element.confidence = item.confidence;
+
+    if (type === "table" && params.tables) {
+      const data = toData(content) ?? (typeof content.html === "string" ? tableHtmlToData(content.html) : undefined);
+      if (data) element.data = data;
+    }
+    if (type === "formula" && params.formulas && typeof content.latex === "string" && content.latex) {
+      element.latex = content.latex;
+    }
+    const text = blockText(content);
+    if (text && !(element.latex && text === element.latex)) element.text = text;
+
+    const meta = item.meta && typeof item.meta === "object" ? (item.meta as Record<string, unknown>) : null;
+    if (typeof meta?.score === "number") element.confidence = meta.score;
     return [element];
+  });
+}
+
+/** 上游 assets[]：仅保留带 uri / base64 的条目 */
+function normalizeAssets(value: unknown): { id: string; url: string; blockId: string }[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((asset) => {
+    if (!asset || typeof asset !== "object") return [];
+    const a = asset as Record<string, unknown>;
+    const url = typeof a.uri === "string" && a.uri ? a.uri : typeof a.base64 === "string" && a.base64 ? a.base64 : "";
+    if (!url) return [];
+    const id = typeof a.id === "string" ? a.id : "";
+    const match = id.match(/^asset-(.+?)-\d+$/);
+    return [{ id, url, blockId: match ? match[1] : id.replace(/^asset-/, "") }];
+  });
+}
+
+/** 把资产图片回填到 figure / chart / stamp 元素，未命中时保留原字段 */
+function attachAssets(elements: ParseElement[], assets: unknown): ParseElement[] {
+  const byBlock = new Map<string, string>();
+  for (const asset of normalizeAssets(assets)) {
+    if (asset.blockId && asset.url && !byBlock.has(asset.blockId)) byBlock.set(asset.blockId, asset.url);
+  }
+  return elements.map((element) => {
+    if (element.imageUrl || (element.type !== "figure" && element.type !== "chart" && element.type !== "stamp")) {
+      return element;
+    }
+    const url = byBlock.get(element.id);
+    return url ? { ...element, imageUrl: url } : element;
   });
 }
 
@@ -135,40 +198,46 @@ function normalizeUsage(value: unknown): ParseUsage | undefined {
   return Object.values(usage).some((item) => item !== undefined) ? usage : undefined;
 }
 
-function extractJson(text: string): unknown {
-  const trimmed = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const start = trimmed.indexOf("{");
-    const end = trimmed.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(trimmed.slice(start, end + 1));
-      } catch {
-        // 落到下方统一报错
-      }
-    }
-    throw new UpstreamError("上游返回的内容不是有效 JSON");
-  }
-}
+function normalizeUnifiedParse(payload: unknown, params: ParseParams): UpstreamParseOutput | null {
+  if (!payload || typeof payload !== "object") return null;
+  const pages = (payload as { pages?: unknown }).pages;
+  if (!Array.isArray(pages)) return null;
 
-function extractContent(payload: unknown): string {
-  if (!payload || typeof payload !== "object") return "";
-  const choices = (payload as { choices?: unknown }).choices;
-  if (!Array.isArray(choices) || !choices.length) return "";
-  const content = (choices[0] as { message?: { content?: unknown } })?.message?.content;
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    return content
-      .map((part) =>
-        part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string"
-          ? (part as { text: string }).text
-          : "",
-      )
-      .join("");
-  }
-  return "";
+  const markdown = pages
+    .map((page) => {
+      if (!page || typeof page !== "object") return "";
+      const p = page as { markdown?: unknown; text?: unknown; blocks?: unknown };
+      if (typeof p.markdown === "string" && p.markdown) return p.markdown;
+      if (typeof p.text === "string" && p.text) return p.text;
+      if (Array.isArray(p.blocks)) {
+        return p.blocks
+          .map((block) =>
+            block && typeof block === "object" && block.content && typeof block.content === "object"
+              ? blockText(block.content as Record<string, unknown>)
+              : "",
+          )
+          .filter(Boolean)
+          .join("\n\n");
+      }
+      return "";
+    })
+    .filter(Boolean)
+    .join("\n\n");
+  if (!markdown) return null;
+
+  const elements = attachAssets(
+    pages.flatMap((page) =>
+      page && typeof page === "object"
+        ? normalizeBlocks((page as { blocks?: unknown }).blocks, (page as { size?: unknown }).size, params)
+        : [],
+    ),
+    (payload as { assets?: unknown }).assets,
+  );
+  return {
+    markdown,
+    elements,
+    usage: normalizeUsage((payload as { usage?: unknown }).usage),
+  };
 }
 
 export async function parseWithUpstream(
@@ -176,25 +245,38 @@ export async function parseWithUpstream(
   input: {
     imageBase64: string;
     mimeType: string;
-    options: ParseOptions;
+    params: ParseParams;
     signal: AbortSignal;
   },
 ): Promise<UpstreamParseOutput> {
-  const response = await fetch(`${config.baseUrl}/chat/completions`, {
+  const response = await fetch(`${config.baseUrl}/parse`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
+      accept: "application/json",
       authorization: `Bearer ${config.apiKey}`,
     },
     body: JSON.stringify({
       model: config.model,
-      temperature: 0,
+      options: {
+        output_format: "markdown",
+        include_bounding_boxes: input.params.elements,
+        include_images: true,
+        table_format: input.params.tables ? input.params.tableFormat : "markdown",
+      },
+      ocr_options: {
+        output_format: "markdown",
+        include_bounding_boxes: input.params.elements,
+        include_images: true,
+        table_format: input.params.tables ? input.params.tableFormat : "markdown",
+      },
+      temperature: input.params.temperature,
+      max_tokens: input.params.maxOutputTokens,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
         {
           role: "user",
           content: [
-            { type: "text", text: buildUserPrompt(input.options) },
+            { type: "text", text: buildUserPrompt(input.params) },
             { type: "image_url", image_url: { url: `data:${input.mimeType};base64,${input.imageBase64}` } },
           ],
         },
@@ -208,24 +290,22 @@ export async function parseWithUpstream(
     if (response.status === 401 || response.status === 403) {
       throw new UpstreamError("上游鉴权失败，请检查 API Key");
     }
+    if (response.status === 503) {
+      throw new UpstreamError(`上游模型不可用：${detail.slice(0, 200)}`, 503);
+    }
     if (response.status === 429) {
       throw new UpstreamError("上游限流，请稍后重试", 503);
     }
     throw new UpstreamError(`上游返回 ${response.status}：${detail.slice(0, 200)}`);
   }
 
-  const payload: unknown = await response.json();
-  const text = extractContent(payload);
-  if (!text) throw new UpstreamError("上游未返回解析内容");
-
-  const parsed = extractJson(text);
-  if (!parsed || typeof parsed !== "object") throw new UpstreamError("上游返回的结构不符合约定");
-  const record = parsed as { markdown?: unknown; elements?: unknown };
-  if (typeof record.markdown !== "string") throw new UpstreamError("上游返回的结构缺少 markdown 字段");
-
-  return {
-    markdown: record.markdown,
-    elements: normalizeElements(record.elements),
-    usage: normalizeUsage((payload as { usage?: unknown }).usage),
-  };
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new UpstreamError("上游返回的不是有效 JSON");
+  }
+  const output = normalizeUnifiedParse(payload, input.params);
+  if (!output) throw new UpstreamError("上游返回的结构不符合统一 parse 约定");
+  return output;
 }

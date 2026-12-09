@@ -18,14 +18,13 @@ export const metadata: Metadata = {
     template: "%s · DocxRouter",
   },
   description:
-    "一次接入，按需切换。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR、DeepSeek-OCR 收敛到同一个 parse 接口，把版式杂乱的扫描件与图片还原为可检索、可复用的结构化内容。",
+    "一次接入，按需切换。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse 接口，把版式杂乱的扫描件与图片还原为可检索、可复用的结构化内容。",
   keywords: [
     "文档解析",
     "OCR",
     "PaddleOCR-VL",
     "MiniCPM-OCR",
     "GLM-OCR",
-    "DeepSeek-OCR",
     "版面分析",
     "表格识别",
     "公式识别",
@@ -43,6 +42,11 @@ export const metadata: Metadata = {
     title: "DocxRouter — 文档图像智能解析模型聚合平台",
     description: "一次接入，按需切换主流文档解析模型。",
   },
+  icons: {
+    icon: [{ url: "/logo/logo.svg", type: "image/svg+xml" }],
+    shortcut: "/logo/logo.svg",
+    apple: "/logo/logo.svg",
+  },
 };
 
 export const viewport: Viewport = {
@@ -52,7 +56,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="zh-CN">
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex min-h-dvh flex-col" suppressHydrationWarning>
         <div aria-hidden className="grain pointer-events-none fixed inset-0 z-[70] opacity-[0.06]" />
         <TooltipProvider>
           <SiteHeader />
