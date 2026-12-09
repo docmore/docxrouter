@@ -32,7 +32,7 @@ pnpm lint
 本应用（docxrouter）与独立的 OCR 网关 **docmore-server** 分工如下：
 
 - **docxrouter**：Next.js 站点 + 站内 BFF。页面挂在 `/docxrouter/*`，自带的 Route Handlers 挂在 `/docxrouter/innerapi/*`，供站内前端调用（返回本仓库统一的 `UnifiedParseResult` 结构）。
-- **docmore-server**：独立的 OCR 聚合网关，对外的统一 API 挂在 `/docxrouter/api/*`（`/parse`、`/models`、`/files` 等，返回 `unified-parse` 结构）。站内 BFF 通过 `DOCXROUTER_*_BASE_URL` 指向它。
+- **docmore-server**：独立的 OCR 聚合网关，对外的统一 API 挂在 `/docxrouter/api/v1/*`（`/parse`、`/models`、`/files` 等，返回 `unified-parse` 结构；`API_PREFIX=/docxrouter/api/v1`）。站内 BFF 通过 `DOCXROUTER_*_BASE_URL` 指向它。
 
 nginx 按最长前缀分流：`/docxrouter/api/` → docmore-server，其余 `/docxrouter/` → docxrouter。详见 `阿里云服务器部署说明.md`。
 
@@ -52,8 +52,8 @@ docker build -t docxrouter:latest .
 >
 > 1. **`NEXT_PUBLIC_BASE_PATH` 只在构建时生效**：`NEXT_PUBLIC_*` 变量会被内联进产物，运行时再设环境变量无效。忘记传这个参数会导致 `/docxrouter` 返回 404、静态资源退回根路径 `/_next/...`，页面 CSS/JS 全部失效。部署到 `beeocr.com/docxrouter` 时务必带上。
 > 2. **前端 API 请求走 `src/lib/paths.ts` 的 `PARSE_API`**（已带 basePath 前缀，指向 `/innerapi/parse`），不要硬编码 `fetch("/innerapi/parse")`。`next/link` 会自动加前缀；但 `<Image>` 在 `unoptimized` 模式下**不会**自动加 basePath，站内图片（如 `brand.tsx` 的 logo）必须用 `${BASE_PATH}/...` 拼接，否则子路径部署时图片 404。原生 `fetch` 和 `<img src>` 同理需手动加前缀。
-> 3. **反向代理要保留前缀**：docxrouter 挂在 `/docxrouter/`，nginx 的 `proxy_pass` 指向它时**不带结尾 `/`**（如 `proxy_pass http://127.0.0.1:3001;`），把完整 `/docxrouter/...` 路径交给 Next.js 按 basePath 解析；若剥掉前缀会 404。对外的 `/docxrouter/api/` 用更长的 `location ^~` 前缀单独转发到 docmore-server。
-> 4. **BFF 上游在运行期注入**：站内 BFF 调用 docmore-server 的地址通过 `DOCXROUTER_<模型>_BASE_URL` 配置（部署时指向 docmore 的 `/docxrouter/api`），模板见 `.env.example`。
+> 3. **反向代理要保留前缀**：docxrouter 挂在 `/docxrouter/`，nginx 的 `proxy_pass` 指向它时**不带结尾 `/`**（如 `proxy_pass http://127.0.0.1:3001;`），把完整 `/docxrouter/...` 路径交给 Next.js 按 basePath 解析；若剥掉前缀会 404。对外的 `/docxrouter/api/`（实际端点带版本段 `/docxrouter/api/v1/*`）用更长的 `location ^~` 前缀单独转发到 docmore-server。
+> 4. **BFF 上游在运行期注入**：站内 BFF 调用 docmore-server 的地址通过 `DOCXROUTER_<模型>_BASE_URL` 配置（部署时指向 docmore 的 `/docxrouter/api/v1`），模板见 `.env.example`。
 
 ## 解析模式
 
@@ -75,7 +75,7 @@ docker build -t docxrouter:latest .
 - `GET /innerapi/examples`、`GET /innerapi/examples/[slug]` — 示例文档与参考结果
 - `GET /innerapi/health` — 运行模式与已接入的模型
 
-> 对外统一 OCR API 由 docmore-server 提供，挂在 `/docxrouter/api/*`（`/parse`、`/models`、`/files`），返回 `unified-parse` 结构，与站内 BFF 的 `/innerapi/*` 区分。
+> 对外统一 OCR API 由 docmore-server 提供，挂在 `/docxrouter/api/v1/*`（`/parse`、`/models`、`/files`），返回 `unified-parse` 结构，与站内 BFF 的 `/innerapi/*` 区分。
 
 ## 新增模型
 
