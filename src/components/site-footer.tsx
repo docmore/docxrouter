@@ -21,7 +21,6 @@ const COLUMNS = [
     links: [
       { href: "/about", label: "关于 DocxRouter" },
       { href: "/about#api", label: "统一 parse 接口" },
-      { href: "/about#deploy", label: "接入与部署" },
     ],
   },
 ];
@@ -33,7 +32,7 @@ export function SiteFooter() {
         <div className="md:col-span-5">
           <Brand />
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-2">
-            文档图像智能解析模型聚合平台。同一份请求体、同一套返回结构，按需切换与对比主流解析模型。
+            统一的文档智能解析平台。同一份请求体、同一套返回结构，按需切换与对比主流解析模型。
           </p>
           <p className="mt-5 font-mono text-[11px] leading-relaxed text-ink-3">
             未配置模型密钥时，解析台以演示引擎运行。

@@ -25,7 +25,7 @@ function HeroConsole() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3 py-2 font-mono text-[11px]">
         <span className="flex items-center gap-2">
           <span className="bg-seal px-1.5 py-0.5 text-[10px] font-medium text-white">POST</span>
-          <span className="text-ink">/api/parse</span>
+          <span className="text-ink">/innerapi/parse</span>
         </span>
         <span className="text-ink-3">
           model=<span className="text-ink">{modelId}</span>
@@ -97,11 +97,7 @@ export function Hero() {
             <span aria-hidden className="h-px w-6 bg-rule-strong" />
             <span>文档图像智能解析</span>
           </div>
-          <h1 className="display-xl mt-5">
-            一次接入，
-            <br />
-            按需切换。
-          </h1>
+          <h1 className="display-xl mt-5">统一的文档智能解析平台</h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed text-ink-2 sm:text-lg">
             把 PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse
             接口：同一份请求体、同一套返回结构。切换模型只改一个字段，对比结果只需一次调用。
@@ -132,7 +128,7 @@ export function Hero() {
             </div>
             <div>
               <dt className="eyebrow">统一接口</dt>
-              <dd className="mt-1 font-mono text-base font-medium sm:text-lg">/api/parse</dd>
+              <dd className="mt-1 font-mono text-base font-medium sm:text-lg">/innerapi/parse</dd>
             </div>
           </dl>
         </div>

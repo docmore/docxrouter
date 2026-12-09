@@ -25,7 +25,7 @@ export function Architecture({ className }: { className?: string }) {
           <span className="text-seal">01</span>
           <span>请求</span>
         </div>
-        <p className="mt-3 font-mono text-sm">POST /api/parse</p>
+        <p className="mt-3 font-mono text-sm">POST /innerapi/parse</p>
         <ul className="mt-4 space-y-2.5">
           {REQUEST_FIELDS.map((field) => (
             <li key={field.name} className="text-sm">

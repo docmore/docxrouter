@@ -5,8 +5,8 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
-    image: docxrouter-land:latest
-    container_name: docxrouter-land
+    image: docxrouter:latest
+    container_name: docxrouter
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-3000}:3000"

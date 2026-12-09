@@ -249,9 +249,6 @@ export function ParseWorkbench({ initialModel, initialExample, liveIds }: ParseW
               （不识别文字）；示例文档返回预置的参考结构。
             </p>
           )}
-          <Link href="/about#deploy" className="mt-2 inline-block font-mono text-[11px] text-seal-hi hover:underline">
-            如何接入真实模型 →
-          </Link>
         </div>
       </aside>
 

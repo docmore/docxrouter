@@ -87,7 +87,7 @@ export interface ModelFields {
 /**
  * 模型注册表：新增模型只需在此追加一条，键即模型 id。
  * 环境变量前缀由 id 自动派生（DOCXROUTER_<ID 大写下划线>），
- * 模型广场、解析台、示例库、能力矩阵与 /api/models 都会自动跟随。
+ * 模型广场、解析台、示例库、能力矩阵与 /innerapi/models 都会自动跟随。
  */
 const MODEL_DEFINITIONS = {
   "paddleocr-vl": {

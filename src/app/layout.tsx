@@ -14,11 +14,11 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "DocxRouter — 文档图像智能解析模型聚合平台",
+    default: "DocxRouter — 统一的文档智能解析平台",
     template: "%s · DocxRouter",
   },
   description:
-    "一次接入，按需切换。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse 接口，把版式杂乱的扫描件与图片还原为可检索、可复用的结构化内容。",
+    "统一的文档智能解析平台。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse 接口，把版式杂乱的扫描件与图片还原为可检索、可复用的结构化内容。",
   keywords: [
     "文档解析",
     "OCR",
@@ -33,14 +33,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "zh_CN",
     siteName: "DocxRouter",
-    title: "DocxRouter — 文档图像智能解析模型聚合平台",
+    title: "DocxRouter — 统一的文档智能解析平台",
     description:
       "同一份请求体、同一套返回结构。切换模型只需改一个字段，对比结果只需一次调用。",
   },
   twitter: {
     card: "summary_large_image",
-    title: "DocxRouter — 文档图像智能解析模型聚合平台",
-    description: "一次接入，按需切换主流文档解析模型。",
+    title: "DocxRouter — 统一的文档智能解析平台",
+    description: "统一的文档智能解析平台，按需切换主流文档解析模型。",
   },
   icons: {
     icon: [{ url: "/logo/logo.svg", type: "image/svg+xml" }],

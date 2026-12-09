@@ -1,4 +1,4 @@
-# docxrouter-land 文档解析工作台改版计划
+# docxrouter 文档解析工作台改版计划
 
 > 参考页面：`https://vlmocr.top/models/bf14fd18-77d3-4050-9538-ae42507c30b4/samples/08ea598b-8235-4a1a-9ac3-75bc0c06fe09`
 >
@@ -331,7 +331,7 @@ interface WorkspaceState {
 **操作**
 
 ```bash
-cd docxrouter-land
+cd docxrouter
 pnpm typecheck
 pnpm lint
 ```
@@ -339,7 +339,7 @@ pnpm lint
 **提示词**
 
 ```text
-你在 docxrouter-land 仓库中工作。先不要改业务代码。
+你在 docxrouter 仓库中工作。先不要改业务代码。
 
 任务：
 1. 阅读仓库根目录 AGENTS.md，以及 node_modules/next/dist/docs/ 中与 App Router、Client Components、useSearchParams、layout 相关的文档。
@@ -377,7 +377,7 @@ pnpm lint
 **提示词**
 
 ```text
-在 docxrouter-land 中实现 /parse 的全屏工作台骨架。
+在 docxrouter 中实现 /parse 的全屏工作台骨架。
 
 要求：
 1. 修改 src/app/parse/page.tsx，移除 SectionHead 营销区，保留 metadata 和 searchParams 解析，渲染新的 ParseWorkspace。

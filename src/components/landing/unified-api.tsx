@@ -20,7 +20,7 @@ type LanguageId = (typeof LANGUAGES)[number]["id"];
 function snippet(language: LanguageId, model: ModelId): string {
   switch (language) {
     case "curl":
-      return `curl -X POST https://your-app.vercel.app/api/parse \\
+      return `curl -X POST https://your-app.vercel.app/innerapi/parse \\
   -F "model=${model}" \\
   -F "file=@report-page-01.png" \\
   -F 'options={"elements":true,"formulas":true,"tables":true}'`;
@@ -30,7 +30,7 @@ form.append("model", "${model}");
 form.append("file", file);
 form.append("options", JSON.stringify({ elements: true, formulas: true, tables: true }));
 
-const response = await fetch("/api/parse", { method: "POST", body: form });
+const response = await fetch("/innerapi/parse", { method: "POST", body: form });
 const result = await response.json();
 
 console.log(result.markdown);   // 结构化正文
@@ -40,7 +40,7 @@ console.log(result.elements);   // 元素级坐标与内容`;
 
 with open("report-page-01.png", "rb") as file:
     response = requests.post(
-        "https://your-app.vercel.app/api/parse",
+        "https://your-app.vercel.app/innerapi/parse",
         data={
             "model": "${model}",
             "options": '{"elements":true,"formulas":true,"tables":true}',
