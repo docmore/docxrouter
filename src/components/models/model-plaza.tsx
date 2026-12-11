@@ -58,6 +58,9 @@ function ModelCard({
           <p className="mt-1 font-mono text-[11px] text-ink-3">{model.vendor}</p>
         </div>
         <div className="flex items-center gap-1.5">
+          {model.isNew ? (
+            <Badge className="rounded-[2px] bg-seal px-1.5 font-mono text-[10px] text-white">新</Badge>
+          ) : null}
           <Badge variant="outline" className="rounded-[2px] font-mono text-[10px]">
             v{model.version} · {model.releasedAt}
           </Badge>
@@ -118,7 +121,12 @@ function ModelCard({
           <SheetTrigger render={<Button variant="outline" size="sm" />}>查看详情</SheetTrigger>
           <SheetContent side="right" className="w-[min(92vw,520px)] gap-0 overflow-y-auto border-l border-rule p-0">
             <SheetHeader className="border-b border-rule p-6">
-              <SheetTitle className="display-sm text-left">{model.name}</SheetTitle>
+              <SheetTitle className="display-sm flex items-center gap-2 text-left">
+                {model.name}
+                {model.isNew ? (
+                  <Badge className="rounded-[2px] bg-seal px-1.5 font-mono text-[10px] text-white">新</Badge>
+                ) : null}
+              </SheetTitle>
               <SheetDescription className="text-left font-mono text-[11px]">
                 {model.vendor} · v{model.version} · {model.releasedAt}
               </SheetDescription>

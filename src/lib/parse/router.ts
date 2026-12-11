@@ -111,7 +111,7 @@ export async function parseDocument(request: ParseRequest): Promise<UnifiedParse
       stats: computeStats(output.elements, output.markdown),
       usage: output.usage,
       params,
-      warnings: [],
+      warnings: output.warnings,
     };
   } catch (error) {
     if (error instanceof UpstreamError) {

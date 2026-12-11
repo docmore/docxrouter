@@ -21,6 +21,7 @@ const NAV = [
   { href: "/", label: "首页" },
   { href: "/models", label: "模型广场" },
   { href: "/parse", label: "文档解析" },
+  // 暂时隐藏：{ href: "/api-reference", label: "API 接口" },
   { href: "/examples", label: "示例库" },
   { href: "/about", label: "关于" },
 ];

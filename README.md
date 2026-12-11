@@ -1,4 +1,4 @@
-# DocxRouter
+# DocXRouter
 
 统一的文档智能解析平台。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 `parse` 接口：同一份请求体、同一套返回结构。
 
@@ -44,9 +44,54 @@ nginx 按最长前缀分流：`/docxrouter/api/` → docmore-server，其余 `/d
 # 部署到子路径（如 https://beeocr.com/docxrouter/）：必须注入 basePath
 docker build --build-arg NEXT_PUBLIC_BASE_PATH=/docxrouter -t docxrouter:latest .
 
-# 部署在根路径：省略该参数（basePath 默认为空，本地行为不变）
-docker build -t docxrouter:latest .
+# 部署在根路径：显式传空
+docker build --build-arg NEXT_PUBLIC_BASE_PATH= -t docxrouter:latest .
 ```
+
+用 Compose 起（推荐，配置全在 `.env` 里）：
+
+```bash
+cp .env.example .env        # 按需改上游地址、模型名、basePath
+docker compose config       # 校验配置
+docker compose up -d --build
+docker compose ps           # STATUS 显示 healthy 表示探活通过
+curl http://127.0.0.1:3000/docxrouter/innerapi/health
+docker compose down
+```
+
+> WSL（Ubuntu-24.04）里构建与运行需要 root 权限：
+> `wsl -d Ubuntu-24.04 -u root -- docker compose up -d --build`。
+> 另外 WSL 空闲一段时间会自动关闭、连带停掉所有容器，部署前先在 WSL 里跑
+> `setsid nohup sleep infinity &` 把它撑住（或用 `docmore_deploy/scripts/wsl.ps1`）。
+
+```bash
+# 只重建 docxrouter（改了 basePath 后必须重建）
+docker compose build docxrouter && docker compose up -d docxrouter
+```
+
+### 环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `NEXT_PUBLIC_BASE_PATH` | 子路径前缀，默认 `/docxrouter`；**仅构建期生效** |
+| `NEXT_PUBLIC_SITE_URL` | 对外访问地址，构建期内联 |
+| `DOCXROUTER_MODE` | `auto`（默认，有上游走真实识别，否则演示）/ `live` / `demo` |
+| `DOCXROUTER_<MODEL>_BASE_URL` | 该模型的上游地址（docmore-server） |
+| `DOCXROUTER_<MODEL>_API_KEY` | 上游密钥；**不能留空**，留空会被视为未配置上游 |
+| `DOCXROUTER_<MODEL>_MODEL` | 上游模型名（docmore-server 侧的模型 ID） |
+
+### 模型名映射
+
+docxrouter 的模型 id 与 docmore-server 的模型 ID 不完全同名，需显式配置：
+
+| docxrouter 模型 | 环境变量前缀 | docmore-server 模型 |
+| --- | --- | --- |
+| `paddleocr-vl-1.8` | `DOCXROUTER_PADDLEOCR_VL_1_8` | `paddleocr-vl-1.8` |
+| `paddleocr-vl` | `DOCXROUTER_PADDLEOCR_VL` | `paddleocr-vl-1.6` |
+| `minicpm-ocr` | `DOCXROUTER_MINICPM_OCR` | `minicpm-ocr` |
+| `glm-ocr` | `DOCXROUTER_GLM_OCR` | `glmocr` |
+
+环境变量前缀由模型 id 自动派生（连字符与点都换成下划线），新增模型无需额外配置。
 
 > ⚠️ 构建注意事项
 >

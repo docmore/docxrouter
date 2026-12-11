@@ -1,4 +1,4 @@
-# Render Blueprint —— DocxRouter
+# Render Blueprint —— DocXRouter
 # 用法：Render Dashboard → New → Blueprint → 选择 docmore/docxrouter 仓库
 # 文档：https://render.com/docs/blueprint-spec
 services:

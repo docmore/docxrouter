@@ -19,8 +19,9 @@ const COLUMNS = [
   {
     title: "平台",
     links: [
-      { href: "/about", label: "关于 DocxRouter" },
+      { href: "/about", label: "关于 DocXRouter" },
       { href: "/about#api", label: "统一 parse 接口" },
+      // 暂时隐藏：{ href: "/api-reference", label: "API 接口文档" },
     ],
   },
 ];
@@ -62,7 +63,7 @@ export function SiteFooter() {
 
       <div className="border-t border-rule">
         <div className="shell flex flex-col gap-2 py-5 font-mono text-[11px] text-ink-3 sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 DocxRouter</span>
+          <span>© 2026 DocXRouter</span>
           <span>Next.js App Router · TypeScript · Tailwind CSS · 部署于 Vercel</span>
         </div>
       </div>

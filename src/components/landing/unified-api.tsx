@@ -20,52 +20,89 @@ type LanguageId = (typeof LANGUAGES)[number]["id"];
 function snippet(language: LanguageId, model: ModelId): string {
   switch (language) {
     case "curl":
-      return `curl -X POST https://your-app.vercel.app/innerapi/parse \\
-  -F "model=${model}" \\
-  -F "file=@report-page-01.png" \\
-  -F 'options={"elements":true,"formulas":true,"tables":true}'`;
+      return `curl -X POST https://api.your-domain.com/v1/parse \\
+  -H "Authorization: Bearer $API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -H "Accept: application/json" \\
+  -H "Idempotency-Key: 9b7a65f0-6d74-4f26-b4f6-3d0dc8a3d2fd" \\
+  -d '{
+    "model": "${model}",
+    "content": [
+      {"type": "text", "text": "识别这份文档的全部内容，保留排版结构"},
+      {"type": "image", "source": {"type": "url", "url": "https://example.com/report.png"}}
+    ],
+    "options": {"output_format": "markdown", "include_bounding_boxes": true, "include_images": true}
+  }'`;
     case "ts":
-      return `const form = new FormData();
-form.append("model", "${model}");
-form.append("file", file);
-form.append("options", JSON.stringify({ elements: true, formulas: true, tables: true }));
+      return `const response = await fetch("https://api.your-domain.com/v1/parse", {
+  method: "POST",
+  headers: {
+    "Authorization": \`Bearer \${API_KEY}\`,
+    "Content-Type": "application/json",
+    "Accept": "application/json",
+  },
+  body: JSON.stringify({
+    model: "${model}",
+    content: [
+      { type: "text", text: "识别这份文档的全部内容，保留排版结构" },
+      { type: "image", source: { type: "url", url: "https://example.com/report.png" } },
+    ],
+    options: { output_format: "markdown", include_bounding_boxes: true, include_images: true },
+  }),
+});
 
-const response = await fetch("/innerapi/parse", { method: "POST", body: form });
 const result = await response.json();
-
-console.log(result.markdown);   // 结构化正文
-console.log(result.elements);   // 元素级坐标与内容`;
+console.log(result.content);        // 页面投影拼接的 Markdown
+console.log(result.pages[0].blocks); // 结构主数据：type / bbox / content
+console.log(result.assets);         // 图片等二进制资源引用`;
     case "python":
       return `import requests
 
-with open("report-page-01.png", "rb") as file:
-    response = requests.post(
-        "https://your-app.vercel.app/innerapi/parse",
-        data={
-            "model": "${model}",
-            "options": '{"elements":true,"formulas":true,"tables":true}',
-        },
-        files={"file": file},
-    )
+response = requests.post(
+    "https://api.your-domain.com/v1/parse",
+    headers={"Authorization": f"Bearer {API_KEY}", "Accept": "application/json"},
+    json={
+        "model": "${model}",
+        "content": [
+            {"type": "text", "text": "识别这份文档的全部内容，保留排版结构"},
+            {"type": "image", "source": {"type": "url", "url": "https://example.com/report.png"}},
+        ],
+        "options": {"output_format": "markdown", "include_bounding_boxes": True, "include_images": True},
+    },
+)
 
 result = response.json()
-print(result["markdown"])`;
+print(result["content"])
+print(result["pages"][0]["blocks"])`;
   }
 }
 
 function responseSample(model: ModelId): string {
   return `{
+  "id": "ocr-a27f289af006",
+  "object": "parse.result",
+  "schema": "unified-parse/v2",
   "model": "${model}",
-  "mode": "live",
-  "durationMs": 1820,
-  "document": { "filename": "report-page-01.png", "width": 2480, "height": 3508, "page": 1, "pages": 1 },
-  "markdown": "# 第三季度经营业绩\\n\\n报告期内……",
-  "elements": [
-    { "id": "el-1", "type": "title", "order": 1, "bbox": [0.09, 0.06, 0.82, 0.05], "text": "第三季度经营业绩" },
-    { "id": "el-2", "type": "table", "order": 2, "bbox": [0.09, 0.18, 0.82, 0.24], "html": "<table>…</table>" },
-    { "id": "el-3", "type": "formula", "order": 3, "bbox": [0.20, 0.50, 0.60, 0.08], "latex": "a^{2}+b^{2}=c^{2}" }
-  ],
-  "stats": { "elements": 9, "tables": 1, "formulas": 1, "figures": 1, "characters": 412 },
+  "finish_reason": "stop",
+  "complete": true,
+  "truncation": null,
+  "pages": [{
+    "index": 0, "number": 1,
+    "size": { "width": 1191, "height": 1684, "unit": "px", "dpi": 200 },
+    "markdown": "# 第三季度经营业绩\\n\\n报告期内……",
+    "blocks": [
+      { "id": "p0-b0", "type": "title", "bbox": [110, 21, 1162, 75],
+        "reading_order": 0, "content": { "text": "第三季度经营业绩" } },
+      { "id": "p0-b1", "type": "table", "bbox": [110, 118, 880, 380],
+        "reading_order": 1, "content": { "html": "<table>…</table>" },
+        "asset_ids": [] }
+    ]
+  }],
+  "assets": [],
+  "content": "# 第三季度经营业绩\\n\\n报告期内……",
+  "annotation": null,
+  "usage": { "prompt_tokens": 1024, "completion_tokens": 2048, "pages_processed": 1 },
+  "billing": { "billable": true, "units": 1, "unit": "document" },
   "warnings": []
 }`;
 }
@@ -147,7 +184,7 @@ export function UnifiedApi({ className }: { className?: string }) {
 
       <div className="border border-rule bg-paper-hi lg:col-span-5">
         <div className="flex items-center justify-between border-b border-rule px-3 py-2">
-          <span className="eyebrow">响应 · 统一结构</span>
+          <span className="eyebrow">响应 · unified-parse/v2</span>
           <span className="font-mono text-[11px] text-ink-3">application/json</span>
         </div>
         <pre className="overflow-x-auto bg-paper-hi px-4 py-4 font-mono text-[11.5px] leading-[1.7] text-ink-2">

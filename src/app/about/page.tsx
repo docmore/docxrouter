@@ -8,7 +8,7 @@ import { MODEL_IDS } from "@/lib/models";
 
 export const metadata: Metadata = {
   title: "关于",
-  description: "DocxRouter 的设计原则、统一 parse 接口说明与平台能力边界。",
+  description: "DocXRouter 的设计原则、统一 parse 接口说明与平台能力边界。",
 };
 
 const PRINCIPLES = [
@@ -35,31 +35,33 @@ const PRINCIPLES = [
 ];
 
 const REQUEST_PARAMS = [
-  { name: "model", where: "form / JSON", desc: `模型 ID：${MODEL_IDS.join("、")}（以 /innerapi/models 为准）` },
-  { name: "file", where: "form", desc: "图片文件，PNG / JPEG / WebP / GIF，不超过 4 MB" },
-  { name: "options", where: "form / JSON", desc: "elements、formulas、tables 三个布尔开关" },
-  { name: "example", where: "JSON", desc: "改用内置示例文档 slug，返回预置的参考结构" },
+  { name: "model", where: "JSON", desc: `模型 ID 或别名：${MODEL_IDS.join("、")}（以 GET /v1/models 为准）` },
+  { name: "content", where: "JSON", desc: "text / image / file 块；必须且只能包含一个文档块" },
+  { name: "options", where: "JSON", desc: "output_format、include_bounding_boxes、include_images 等" },
+  { name: "response_schema", where: "JSON", desc: "可选结构化提取 Schema，结果写入 annotation" },
+  { name: "stream", where: "JSON", desc: "true 且 Accept: text/event-stream 时启用 SSE" },
 ];
 
 const RESPONSE_FIELDS = [
-  { name: "requestId / createdAt", desc: "请求标识与时间" },
-  { name: "model / mode / source", desc: "模型、运行模式（live / demo）与来源（upload / example）" },
-  { name: "durationMs", desc: "路由侧耗时，不含客户端网络时间" },
-  { name: "document", desc: "文件名、MIME、像素尺寸、页码" },
-  { name: "markdown", desc: "按阅读顺序组织的结构化正文" },
-  { name: "elements[]", desc: "type、order、bbox、text、latex、data" },
-  { name: "stats", desc: "元素、表格、公式、图表与字符计数" },
-  { name: "usage / warnings", desc: "上游用量与降级说明" },
+  { name: "id / object / schema", desc: "结果 ID、parse.result、unified-parse/v2" },
+  { name: "model / model_version", desc: "路由后的规范模型与不可变版本" },
+  { name: "complete / truncation", desc: "显式完成度与截断详情" },
+  { name: "pages[]", desc: "页码、尺寸、投影文本与 blocks[]" },
+  { name: "blocks[] / assets[]", desc: "结构主数据与二进制资源引用" },
+  { name: "content / annotation", desc: "页面投影拼接结果与结构化提取" },
+  { name: "usage / billing", desc: "token、页数、字节数与计费摘要" },
+  { name: "warnings", desc: "非致命降级信息" },
 ];
 
 const ERRORS = [
-  { status: "400", code: "invalid_model / missing_file", desc: "参数不合法" },
-  { status: "404", code: "example_not_found", desc: "示例不存在" },
-  { status: "413", code: "file_too_large", desc: "图片超过 4 MB" },
-  { status: "415", code: "unsupported_media_type", desc: "文件类型或请求类型不支持" },
-  { status: "502", code: "upstream_error", desc: "上游返回错误，或返回结构不符合约定" },
-  { status: "503", code: "upstream_not_configured", desc: "live 模式下该模型未配置密钥；或上游限流" },
-  { status: "504", code: "upstream_timeout", desc: "上游推理超过 55 秒" },
+  { status: "400", code: "invalid_request_error / missing_content", desc: "请求结构或参数错误" },
+  { status: "401 / 403", code: "authentication_error / permission_error", desc: "未认证或无权限" },
+  { status: "404", code: "model_not_found / file_not_found", desc: "不存在或跨租户资源" },
+  { status: "409", code: "idempotency_conflict / in_progress", desc: "幂等键冲突或同键正在执行" },
+  { status: "422", code: "page_range_error / invalid_document", desc: "文档或页码问题" },
+  { status: "429", code: "rate_limit_error", desc: "限流、并发或配额限制" },
+  { status: "502 / 503", code: "upstream_error / model_unavailable", desc: "上游或模型运行时不可用" },
+  { status: "504", code: "parse_timeout", desc: "解析超时，建议改用异步接口" },
 ];
 
 const ROADMAP = [
@@ -86,7 +88,7 @@ export default function AboutPage() {
             index="关于"
             eyebrow="About"
             title="把模型之间的差异，收敛到一个字段"
-            description="文档解析模型每隔几个月就会刷新一轮：精度更高、速度更快、对公式和表格更友好。但对使用方来说，每换一个模型就意味着重写一遍接入、提示词和结果处理。DocxRouter 做的就是把这一层固定下来。"
+            description="文档解析模型每隔几个月就会刷新一轮：精度更高、速度更快、对公式和表格更友好。但对使用方来说，每换一个模型就意味着重写一遍接入、提示词和结果处理。DocXRouter 做的就是把这一层固定下来。"
           />
         </div>
       </section>
@@ -111,8 +113,8 @@ export default function AboutPage() {
           <SectionHead
             index="§ 接口"
             eyebrow="Unified API"
-            title="POST /innerapi/parse"
-            description="一个端点，两种请求体：multipart/form-data 用于上传图片，application/json 用于内置示例文档。"
+            title="POST /v1/parse"
+            description="统一 JSON 请求体，返回 unified-parse/v2；非流式 200，流式走 SSE。站点内部调用经 /innerapi/parse 转发。"
           />
 
           <div className="mt-8 grid gap-6 lg:grid-cols-2">
@@ -171,6 +173,13 @@ export default function AboutPage() {
               错误响应体：{"{ \"error\": { \"code\": \"...\", \"message\": \"...\" } }"}
             </p>
           </div>
+
+          <Link
+            href="/api-reference"
+            className="mt-6 inline-flex items-center gap-1 font-mono text-[11px] text-seal-hi hover:underline"
+          >
+            查看完整 API 文档 →
+          </Link>
         </div>
       </section>
 

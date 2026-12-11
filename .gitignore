@@ -33,6 +33,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # pnpm project：不提交 npm 生成的 lockfile
 package-lock.json

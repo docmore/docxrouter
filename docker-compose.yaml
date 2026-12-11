@@ -1,3 +1,13 @@
+# docxrouter —— 文档智能解析平台（Next.js）
+#
+# 启动：cp .env.example .env && docker compose up -d --build
+# 停止：docker compose down
+#
+# 上游是 docmore-server（统一 OCR 网关），地址与模型名全部通过变量配置。
+# 模型名必须是 docmore-server 侧的模型 ID，否则返回 404 model not found。
+
+name: docxrouter
+
 services:
   docxrouter:
     build:
@@ -5,31 +15,47 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
-    image: docxrouter:latest
-    container_name: docxrouter
-    restart: unless-stopped
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/docxrouter}
+    image: ${DOCXROUTER_IMAGE:-docxrouter:latest}
+    container_name: ${DOCXROUTER_CONTAINER:-docxrouter}
+    restart: ${DOCXROUTER_RESTART:-unless-stopped}
+    init: true
+    stop_grace_period: ${DOCXROUTER_STOP_GRACE_PERIOD:-30s}
     ports:
-      - "${HOST_PORT:-3000}:3000"
+      - "${DOCXROUTER_BIND:-0.0.0.0}:${DOCXROUTER_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       NEXT_TELEMETRY_DISABLED: "1"
       DOCXROUTER_MODE: ${DOCXROUTER_MODE:-auto}
+      # 仅供健康检查拼路径用；真正的 basePath 在构建期已内联进产物
+      NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/docxrouter}
 
-      # 真实 OCR 上游：http://39.105.169.23:8000/v1/models（POST /v1/parse）
-      DOCXROUTER_PADDLEOCR_VL_BASE_URL: http://39.105.169.23:8000/v1
-      DOCXROUTER_PADDLEOCR_VL_API_KEY: EMPTY
-      DOCXROUTER_PADDLEOCR_VL_MODEL: paddleocr-vl-1.6
+      # 上游 docmore-server 的统一 OCR 网关。
+      # 单机组合部署 → http://docmore-server:8000/v1
+      # 跨服务器部署 → http://<DOCMORE_SERVER_HOST>:8000/v1
+      DOCXROUTER_PADDLEOCR_VL_BASE_URL: ${DOCXROUTER_PADDLEOCR_VL_BASE_URL:-http://${DOCMORE_SERVER_HOST:-127.0.0.1}:${DOCMORE_SERVER_PORT:-8000}/v1}
+      DOCXROUTER_PADDLEOCR_VL_API_KEY: ${DOCXROUTER_PADDLEOCR_VL_API_KEY:-EMPTY}
+      DOCXROUTER_PADDLEOCR_VL_MODEL: ${DOCXROUTER_PADDLEOCR_VL_MODEL:-paddleocr-vl-1.6}
 
-      DOCXROUTER_MINICPM_OCR_BASE_URL: http://39.105.169.23:8000/v1
-      DOCXROUTER_MINICPM_OCR_API_KEY: EMPTY
-      DOCXROUTER_MINICPM_OCR_MODEL: minicpm-ocr
+      DOCXROUTER_PADDLEOCR_VL_1_8_BASE_URL: ${DOCXROUTER_PADDLEOCR_VL_1_8_BASE_URL:-http://${DOCMORE_SERVER_HOST:-127.0.0.1}:${DOCMORE_SERVER_PORT:-8000}/v1}
+      DOCXROUTER_PADDLEOCR_VL_1_8_API_KEY: ${DOCXROUTER_PADDLEOCR_VL_1_8_API_KEY:-EMPTY}
+      DOCXROUTER_PADDLEOCR_VL_1_8_MODEL: ${DOCXROUTER_PADDLEOCR_VL_1_8_MODEL:-paddleocr-vl-1.8}
 
-      DOCXROUTER_GLM_OCR_BASE_URL: http://39.105.169.23:8000/v1
-      DOCXROUTER_GLM_OCR_API_KEY: EMPTY
-      DOCXROUTER_GLM_OCR_MODEL: glmocr
+      DOCXROUTER_MINICPM_OCR_BASE_URL: ${DOCXROUTER_MINICPM_OCR_BASE_URL:-http://${DOCMORE_SERVER_HOST:-127.0.0.1}:${DOCMORE_SERVER_PORT:-8000}/v1}
+      DOCXROUTER_MINICPM_OCR_API_KEY: ${DOCXROUTER_MINICPM_OCR_API_KEY:-EMPTY}
+      DOCXROUTER_MINICPM_OCR_MODEL: ${DOCXROUTER_MINICPM_OCR_MODEL:-minicpm-ocr}
+
+      DOCXROUTER_GLM_OCR_BASE_URL: ${DOCXROUTER_GLM_OCR_BASE_URL:-http://${DOCMORE_SERVER_HOST:-127.0.0.1}:${DOCMORE_SERVER_PORT:-8000}/v1}
+      DOCXROUTER_GLM_OCR_API_KEY: ${DOCXROUTER_GLM_OCR_API_KEY:-EMPTY}
+      DOCXROUTER_GLM_OCR_MODEL: ${DOCXROUTER_GLM_OCR_MODEL:-glmocr}
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/innerapi/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000${NEXT_PUBLIC_BASE_PATH:-/docxrouter}/innerapi/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
-      retries: 3
-      start_period: 20s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

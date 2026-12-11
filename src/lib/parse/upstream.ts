@@ -3,6 +3,7 @@
  * 三个模型共用同一套请求与返回结构，差异只在 BASE_URL / API_KEY / MODEL。
  */
 import type { UpstreamConfig } from "@/lib/parse/config";
+import { normalizeWarnings } from "@/lib/parse/warnings";
 import {
   type BBox,
   type ElementType,
@@ -25,6 +26,7 @@ export interface UpstreamParseOutput {
   markdown: string;
   elements: ParseElement[];
   usage?: ParseUsage;
+  warnings: string[];
 }
 
 /** 统一 parse 的 block type → 站内元素类型 */
@@ -237,6 +239,7 @@ function normalizeUnifiedParse(payload: unknown, params: ParseParams): UpstreamP
     markdown,
     elements,
     usage: normalizeUsage((payload as { usage?: unknown }).usage),
+    warnings: normalizeWarnings(payload),
   };
 }
 

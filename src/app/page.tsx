@@ -77,7 +77,7 @@ export default function HomePage() {
             index="§ 03"
             eyebrow="高难度元素"
             title="表格、公式、化学式与图表"
-            description="这些元素决定了文档能不能被真正「读懂」。DocxRouter 把它们统一成可检索、可复用的结构，而不是一段无法编辑的文字。"
+            description="这些元素决定了文档能不能被真正「读懂」。DocXRouter 把它们统一成可检索、可复用的结构，而不是一段无法编辑的文字。"
           />
           <HardElements />
         </div>

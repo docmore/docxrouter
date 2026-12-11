@@ -23,7 +23,7 @@ export default async function ExamplesPage({ searchParams }: PageProps<"/example
             index="示例库"
             eyebrow="Examples"
             title="八类场景，一套结构"
-            description="下面的文档都是按真实版式合成的示例页面，用来展示 DocxRouter 的统一返回结构：正文、元素坐标、表格与公式。示例文档的解析结果为预置的参考结构，不依赖任何模型。"
+            description="下面的文档都是按真实版式合成的示例页面，用来展示 DocXRouter 的统一返回结构：正文、元素坐标、表格与公式。示例文档的解析结果为预置的参考结构，不依赖任何模型。"
           />
         </div>
       </section>

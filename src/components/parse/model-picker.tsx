@@ -94,6 +94,9 @@ export function ModelPicker({
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium">{model.name}</span>
+                  {model.isNew ? (
+                    <span className="rounded-[2px] bg-seal px-1 font-mono text-[9px] text-white">新</span>
+                  ) : null}
                   <span className="font-mono text-[10px] text-ink-3">{model.size.total}</span>
                 </span>
                 <span className="mt-0.5 block truncate text-xs text-ink-2">擅长：{strong.join("、")}</span>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 
 import { SiteFooter } from "@/components/site-footer";
+import { BASE_PATH } from "@/lib/paths";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -14,8 +15,8 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "DocxRouter — 统一的文档智能解析平台",
-    template: "%s · DocxRouter",
+    default: "DocXRouter — 统一的文档智能解析平台",
+    template: "%s · DocXRouter",
   },
   description:
     "统一的文档智能解析平台。PaddleOCR-VL、MiniCPM-OCR、GLM-OCR 收敛到同一个 parse 接口，把版式杂乱的扫描件与图片还原为可检索、可复用的结构化内容。",
@@ -32,20 +33,20 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "zh_CN",
-    siteName: "DocxRouter",
-    title: "DocxRouter — 统一的文档智能解析平台",
+    siteName: "DocXRouter",
+    title: "DocXRouter — 统一的文档智能解析平台",
     description:
       "同一份请求体、同一套返回结构。切换模型只需改一个字段，对比结果只需一次调用。",
   },
   twitter: {
     card: "summary_large_image",
-    title: "DocxRouter — 统一的文档智能解析平台",
+    title: "DocXRouter — 统一的文档智能解析平台",
     description: "统一的文档智能解析平台，按需切换主流文档解析模型。",
   },
   icons: {
-    icon: [{ url: "/logo/logo.svg", type: "image/svg+xml" }],
-    shortcut: "/logo/logo.svg",
-    apple: "/logo/logo.svg",
+    icon: [{ url: `${BASE_PATH}/logo/logo.svg`, type: "image/svg+xml" }],
+    shortcut: `${BASE_PATH}/logo/logo.svg`,
+    apple: `${BASE_PATH}/logo/logo.svg`,
   },
 };
 

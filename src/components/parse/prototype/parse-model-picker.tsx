@@ -29,6 +29,9 @@ export function ParseModelPicker({ modelId, liveIds, onChange }: ParseModelPicke
         <span className="min-w-0">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold text-ink">{current.name}</span>
+            {current.isNew ? (
+              <Badge className="h-4 rounded-[3px] bg-seal px-1 font-mono text-[9px] text-white">新</Badge>
+            ) : null}
             <Badge
               variant="outline"
               className={cn(
@@ -75,6 +78,9 @@ export function ParseModelPicker({ modelId, liveIds, onChange }: ParseModelPicke
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-medium">{model.name}</span>
+                        {model.isNew ? (
+                          <Badge className="h-4 rounded-[3px] bg-seal px-1 font-mono text-[9px] text-white">新</Badge>
+                        ) : null}
                         <span className="font-mono text-[10px] text-ink-3">{model.size.total}</span>
                         {liveIds.includes(model.id) ? (
                           <span className="font-mono text-[9px] text-oxide">LIVE</span>
